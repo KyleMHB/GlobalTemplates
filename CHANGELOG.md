@@ -2,6 +2,12 @@
 
 <!-- Agent read route: read only the newest relevant release; locate older versions by searching `^## ` headings. -->
 
+## 2026-12-01
+
+### Changed
+
+- RimWorld Dev Tests runs one test game at a time again. Running several mods' games at once raced for the shared `Player.log` and skewed timings. Runs now wait in a first-come queue, and a command keeps the game for all its batches. The run at the front closes another mod's idle session instead of waiting for its `close-session`, and that mod's next run relaunches it. `status` shows the queue. Waiting in the queue gets its own `--timeout`, so a long wait no longer shortens the batch. `maxGames` in `rimtest.local.json` is no longer read, and summaries no longer count other test games.
+
 ## 2026-11-28
 
 ### Fixed

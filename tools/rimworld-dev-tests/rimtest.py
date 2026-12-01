@@ -10,12 +10,11 @@ Install lease: run, self-check, install-dev and a mod's deploy script (via `leas
 checkout (%LOCALAPPDATA%/RimWorldDevTests/leases); close-session releases it. Another checkout of the same mod is refused until
 then, or until the lease sits unused for 30 minutes with that mod's game closed. Different mods hold different leases.
 
-Parallel games: several mods' tests run at once, each in its own game. A per-user registry (%LOCALAPPDATA%/RimWorldDevTests/
-games.json) records every game a launcher started; up to maxGames (rimtest.local.json, default 3) run at once, and a run waits
-for a free slot until its --timeout. Idle sessions keep their slot until close-session. Two games never load each other's mod,
-since both harness DLLs would load in one process. Games load one at a time: a launch waits until any other test game
-reaches the main menu, since every game writes the shared Player.log and reads mod folders while loading. The perf batch and recorded runs wait until no other game is running a batch,
-and other runs wait while one of those runs. `status` shows this mod's lease and game and every other test game.
+One game at a time: mods' test runs take turns in a single test game. A per-user registry (%LOCALAPPDATA%/RimWorldDevTests/
+games.json) records the game a launcher started, and a run waits in a first-come queue (queue.json) until its --timeout.
+A command keeps the game for all its batches. The first run in line closes another mod's idle session instead of waiting
+for that checkout's close-session; that checkout's next run waits its turn and relaunches. `status` shows this mod's lease,
+the test game and the queue.
 
 `run` reuses an idle launcher-owned RimWorld session at the main menu, or launches one, and sends the batch to it. The game
 window stays open with the progress panel; finish with close-session, which also removes the DevTests DLL. Several batches
@@ -127,6 +126,8 @@ class Config:
     cases: list = None
     # The game's folder name for --language, as Prefs.xml stores it (Russian (Русский)).
     language: str = DEFAULT_LANGUAGE
+    # This devtests.json; the game registry records it so a queued run of another mod can close this mod's idle session.
+    path: Path = None
 
     @property
     def startup_error(self):
@@ -171,7 +172,7 @@ def load_config(path):
                   mod_sets={name: [i.lower() for i in ids] for name, ids in data.get("modSets", {}).items()},
                   batch_mod_sets=data.get("batchModSets", {}),
                   loose_order_sets=tuple(data.get("looseOrderSets", [])),
-                  runtime_exclusions=tuple(data.get("runtimeExclusions", [])))
+                  runtime_exclusions=tuple(data.get("runtimeExclusions", [])), path=path)
 
 
 # ---- Mod sets ----------------------------------------------------------------------------------------------------------
@@ -660,27 +661,36 @@ def wait_session(config, process, token, deadline, after=0, startup_limit=0):
     raise RuntimeError("runner process exited before reaching the main menu")
 
 
-def run_session(config, batch, seed, timeout, mod_set=None, startup_timeout=300, graceful=True):
+def run_session(config, batch, seed, timeout, mod_set=None, startup_timeout=300, graceful=True, release=True):
+    """release=False keeps the test game claimed after the batch, so a caller running several batches keeps its turn; it
+    calls release_game when done."""
     try:
         with session_lock(config):
             return _run_session(config, batch, seed, timeout, mod_set, startup_timeout, graceful)
     except (OSError, ValueError, RuntimeError, ET.ParseError) as error:
         print("REFUSED:", error)
         return 3
+    finally:
+        if release:
+            release_game(config)
 
 
 def run_batches(config, batches, seed, timeout, mod_set=None, startup_timeout=300):
     """Run batches in the reusable session, grouped by mod set so each set launches once. Keeps going after test failures
-    (exit 1); stops at a refusal, timeout or launcher fault, since later batches would hit the same problem."""
+    (exit 1); stops at a refusal, timeout or launcher fault, since later batches would hit the same problem. Keeps the test
+    game between batches, so a queued run of another mod waits for the whole command."""
     order = list(dict.fromkeys(mod_set or config.batch_mod_sets.get(b, DEFAULT_SET) for b in batches))
     queue = sorted(dict.fromkeys(batches), key=lambda b: order.index(mod_set or config.batch_mod_sets.get(b, DEFAULT_SET)))
     results = []
-    for batch in queue:
-        print(f"\n=== {batch} (mod set {mod_set or config.batch_mod_sets.get(batch, DEFAULT_SET)})", flush=True)
-        code = run_session(config, batch, seed, timeout, mod_set, startup_timeout)
-        results.append((batch, code))
-        if code >= 2:
-            break
+    try:
+        for batch in queue:
+            print(f"\n=== {batch} (mod set {mod_set or config.batch_mod_sets.get(batch, DEFAULT_SET)})", flush=True)
+            code = run_session(config, batch, seed, timeout, mod_set, startup_timeout, release=False)
+            results.append((batch, code))
+            if code >= 2:
+                break
+    finally:
+        release_game(config)
     print("\nBatches:")
     for batch, code in results:
         print(f"  {batch}: {'PASS' if code == 0 else 'FAIL' if code == 1 else f'stopped (exit {code})'}")
@@ -694,8 +704,9 @@ def _run_session(config, batch, seed, timeout, mod_set, startup_timeout=300, gra
     check_batch(config, batch, manifest)
     selection = select_mods(config, batch, mod_set)
     production_hash, developer_hash = sha256(config.production_dll), manifest["developerHash"]
-    deadline = time.monotonic() + timeout
-    exclusive = batch == "perf" or selection.name in EXCLUSIVE_SETS
+    # Wait for the test game first: while this run is queued, it or the run ahead may close this mod's idle session.
+    claim_game(config, selection.mods, launching=False, deadline=time.monotonic() + timeout, close_own=True)
+    deadline = time.monotonic() + timeout  # the queue wait and the batch each get --timeout
     reuse = False
     if own_game_open(config):
         status = session_status(config)
@@ -721,16 +732,14 @@ def _run_session(config, batch, seed, timeout, mod_set, startup_timeout=300, gra
             print(f"The open session loaded mod set {(loaded or {}).get('set', 'unknown')!r} in {(loaded or {}).get('language', 'an unknown language')}; "
                   f"relaunching with {selection.name!r} in {config.language}.")
             _close_session(config)
-    concurrent = claim_game(config, selection.mods, exclusive, launching=not reuse, deadline=deadline)
-    try:
-        return _run_claimed(config, batch, seed, timeout, startup_timeout, graceful, manifest, saves_before, prefs_before, selection,
-                            deadline, reuse, token if reuse else None, process if reuse else None, concurrent)
-    finally:
-        release_game(config)
+    if not reuse:
+        claim_game(config, selection.mods, launching=True, deadline=deadline)  # already held: reserves the game for the launch
+    return _run_claimed(config, batch, seed, timeout, startup_timeout, graceful, manifest, saves_before, prefs_before, selection,
+                        deadline, reuse, token if reuse else None, process if reuse else None)
 
 
 def _run_claimed(config, batch, seed, timeout, startup_timeout, graceful, manifest, saves_before, prefs_before, selection, deadline,
-                 reuse, token, process, concurrent):
+                 reuse, token, process):
     if not reuse:
         prepare_userdata(config, selection)
         clear_session(config)
@@ -756,7 +765,7 @@ def _run_claimed(config, batch, seed, timeout, startup_timeout, graceful, manife
             mark_loaded(config)
         print(f"Run {run_id}: evidence {run_dir}", flush=True)
         send_session_request(config, token, "run", RunId=run_id, Batch=batch, Seed=seed, DeadlineUtcMs=game_deadline(deadline, graceful),
-                             Cases=config.cases, ConcurrentGames=concurrent)
+                             Cases=config.cases)
         while process.alive():
             if summary_path.is_file():
                 report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -792,7 +801,8 @@ def _run_claimed(config, batch, seed, timeout, startup_timeout, graceful, manife
     if failure or timed_out or report is None or not ready:
         print_diagnostics(config, run_dir)
         return 2
-    print("RimWorld is at the main menu, ready for the next batch. Leave it open; close-session only before rebuilding or release-check.")
+    print("RimWorld is at the main menu, ready for the next batch. Leave it open; close-session only before rebuilding or "
+          "release-check. A queued run of another mod may close it; the next run here then relaunches.")
     return result_code(report, problems)
 
 
@@ -829,29 +839,21 @@ def _close_session(config):
         process.close()
 
 
-# ---- Game registry: the harness games running on this machine -----------------------------------------------------------
-# Several mods' tests can run at once, each in its own game with its own -savedatafolder. The registry records every game a
-# launcher started, so a RimWorld that is not in it (the player's own) still refuses a run: an autosave there would read as an
-# isolation breach, and it may hold the mod's DLLs. It lives per user, outside any checkout, so worktrees share it. Each entry
-# also says whether a launcher command is using that game right now ("busy"), which the slot limit and exclusive runs read.
+# ---- Game registry and queue: one harness game on this machine at a time ------------------------------------------------
+# Several games at once raced for the shared Player.log and mod folders and skewed each other's timings, so mods' runs take
+# turns. The registry records the game a launcher started, so a RimWorld that is not in it (the player's own) still refuses a
+# run: an autosave there would read as an isolation breach, and it may hold the mod's DLLs. It lives per user, outside any
+# checkout, so worktrees share it. An entry says whether a launcher command is using that game right now ("busy").
+# Commands waiting for the game join a first-come queue. The first in line closes another mod's idle session rather than
+# waiting for its checkout's close-session, which agents leave for the end of their work.
 
 STATE_ROOT = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / "RimWorldDevTests"
 REGISTRY_PATH = STATE_ROOT / "games.json"
+QUEUE_PATH = STATE_ROOT / "queue.json"
 LEASE_DIR = STATE_ROOT / "leases"
-DEFAULT_MAX_GAMES = 3
-# Runs that time things or capture the window: other games' load skews them, so they wait until no other game is busy.
-EXCLUSIVE_SETS = ("perf",)
-RESERVATION_SECONDS = 120  # a slot reserved for a launch that never registered is freed after this
-# Games load one at a time. Every game writes the shared Player.log (renaming the last one to Player-prev.log) and reads the mod
-# folders while it loads, so two startups at once could race for a locked file. A game still loading after this stops holding
-# the others back.
+RESERVATION_SECONDS = 120  # a game reserved for a launch that never registered is freed after this
+# A game still loading after this no longer holds back a deploy of a mod it loads (lease take).
 STARTUP_HOLD_SECONDS = 600
-
-
-def max_games():
-    """maxGames in rimtest.local.json, else DEFAULT_MAX_GAMES."""
-    value = core.local_value(LOCAL_CONFIG, "maxGames")
-    return value if isinstance(value, int) and value >= 1 else DEFAULT_MAX_GAMES
 
 
 def process_created(pid):
@@ -912,33 +914,54 @@ def registry_lock():
 
 
 def live(entry):
-    """Drop exited games and abandoned reservations; clear a busy mark whose launcher has exited."""
+    """Drop exited games and abandoned reservations; clear a busy mark whose launcher has exited. A game that exits while a
+    live command holds it becomes that command's reservation, so a relaunch mid-command (a mod-set change, a killed batch)
+    keeps its turn."""
     if entry.get("pid"):
         if process_created(entry["pid"]) != entry.get("created"):
-            return None
+            if not entry.get("busy") or process_created(entry["busy"]) != entry.get("busyCreated"):
+                return None
+            entry.update(pid=None, created=None, reserved=time.time(), loading=None, launcher=entry["busy"],
+                         launcherCreated=entry["busyCreated"])
     elif time.time() - entry.get("reserved", 0) > RESERVATION_SECONDS or process_created(entry.get("launcher")) != entry.get("launcherCreated"):
         return None
     if entry.get("busy") and process_created(entry["busy"]) != entry.get("busyCreated"):
-        entry.update(busy=None, busyCreated=None, exclusive=False, loading=None)
+        entry.update(busy=None, busyCreated=None, loading=None)
     if entry.get("loading") and time.time() - entry["loading"] > STARTUP_HOLD_SECONDS:
         entry["loading"] = None
     return entry
 
 
+def _read_json_list(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+
+def _write_json_list(path, items):
+    STATE_ROOT.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(items, indent=2), encoding="utf-8")
+    temp.replace(path)
+
+
 def read_registry():
     """Live entries; the caller holds registry_lock."""
-    try:
-        entries = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        entries = []
-    return [e for e in (live(e) for e in entries) if e]
+    return [e for e in (live(e) for e in _read_json_list(REGISTRY_PATH)) if e]
 
 
 def write_registry(entries):
-    STATE_ROOT.mkdir(parents=True, exist_ok=True)
-    temp = REGISTRY_PATH.with_suffix(".tmp")
-    temp.write_text(json.dumps(entries, indent=2), encoding="utf-8")
-    temp.replace(REGISTRY_PATH)
+    _write_json_list(REGISTRY_PATH, entries)
+
+
+def read_queue():
+    """Waiting launcher commands, first come first; drops those whose launcher exited. The caller holds registry_lock."""
+    return [t for t in _read_json_list(QUEUE_PATH) if process_created(t["pid"]) == t.get("created")]
+
+
+def write_queue(tickets):
+    _write_json_list(QUEUE_PATH, tickets)
 
 
 def own_entry(config, entries):
@@ -953,8 +976,8 @@ def adopt_session(config, entries):
     created = process_created(status.get("pid")) if status else None
     if created:
         entries.append({"pid": status["pid"], "created": created, "mod": config.name, "checkout": str(config.root.resolve()),
-                        "userdata": str(config.userdata), "packageId": config.package_id, "mods": session_mods(config) and
-                        session_mods(config).get("mods") or [], "busy": None, "busyCreated": None, "exclusive": False})
+                        "config": str(config.path), "userdata": str(config.userdata), "packageId": config.package_id,
+                        "mods": session_mods(config) and session_mods(config).get("mods") or [], "busy": None, "busyCreated": None})
 
 
 def unrelated_games(entries):
@@ -972,64 +995,115 @@ def own_game_open(config):
 
 
 def describe_game(entry):
-    state = ("loading" if entry.get("loading") else "busy" + (", exclusive" if entry.get("exclusive") else "") if entry.get("busy")
-             else "idle" if entry.get("pid") else "starting")
+    state = "loading" if entry.get("loading") else "busy" if entry.get("busy") else "idle" if entry.get("pid") else "starting"
     return f"{entry['mod']} ({state}, {entry['checkout']})"
 
 
-def blockers(config, entries, mods, exclusive, launching):
-    others = [e for e in entries if not same_path(e["userdata"], config.userdata)]
-    found = []
-    if launching and len(others) >= max_games():
-        found.append(f"all {max_games()} test game slots are in use (maxGames in rimtest.local.json): "
-                     + "; ".join(describe_game(e) for e in others) + ". Idle sessions keep their slot until their checkout runs close-session")
-    if launching:
-        found += [f"{describe_game(e)} is still loading; test games start one at a time so their startups don't race for shared files"
-                  for e in others if e.get("loading") or not e.get("pid")]
-    package = config.package_id.lower()
-    for e in others:
-        if package and package in [m.lower() for m in e.get("mods", [])] or e.get("packageId", "").lower() in [m.lower() for m in mods]:
-            found.append(f"{describe_game(e)} loads this mod, or this run loads that one; two harness DLLs cannot share a game")
-    if exclusive:
-        found += [f"{describe_game(e)} is running a batch; perf and recorded runs wait for other games to finish" for e in others if e.get("busy")]
-    else:
-        found += [f"{describe_game(e)} is running a perf or recorded batch, which needs the machine to itself" for e in others if e.get("exclusive")]
-    return found
+def describe_ticket(ticket):
+    return f"{ticket['mod']} ({ticket['checkout']}, waiting {(time.time() - ticket['enqueued']) / 60:.0f} min)"
 
 
-def claim_game(config, mods, exclusive, launching, deadline):
-    """Wait until this command may use (or launch) its game, then mark it busy, or reserve a slot for the launch. Returns the
-    number of other harness games running. RuntimeError for an unrelated RimWorld, or when the wait outlives the deadline."""
+def idle_session(entry):
+    """An idle launcher session at the main menu that another mod's run may close; None if it is busy, starting, a fresh
+    --keep-open process, or from a launcher too old to record its config."""
+    if entry.get("busy") or entry.get("loading") or not entry.get("pid") or not entry.get("config"):
+        return None
+    return entry
+
+
+def close_other_session(entry, quiet=False):
+    """Close another mod's idle session so the queue can move. False when that checkout is using it or it isn't idle; quiet
+    skips repeating the reason."""
+    try:
+        other = load_config(entry["config"])
+        with session_lock(other):
+            status = session_status(other)
+            if not status or time.time() * 1000 - status["heartbeat"] > 10000 or status["state"] != "idle":
+                return False
+            print(f"Closing {describe_game(entry)}: its session is idle and this run is next in the queue. That checkout's next "
+                  "run relaunches it.", flush=True)
+            _close_session(other)
+            remove_developer_files(other)
+            return True
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        if not quiet:
+            print(f"Could not close {describe_game(entry)} ({error}); waiting for it.", flush=True)
+        return False
+
+
+def claim_game(config, mods, launching, deadline, close_own=False):
+    """Wait in the queue until this command may use (or launch) the one test game, then mark it busy, or reserve it for the
+    launch. A command that already holds the game keeps it. RuntimeError for an unrelated RimWorld, or when the wait outlives
+    the deadline. close_own: the caller holds this mod's session_lock, so the run ahead cannot close this mod's idle session;
+    close it here when someone is ahead in the queue."""
     me, my_created = os.getpid(), process_created(os.getpid())
-    shown = None
-    while True:
-        with registry_lock():
-            entries = read_registry()
-            adopt_session(config, entries)
-            unrelated = unrelated_games(entries)
-            if unrelated:
-                write_registry(entries)
-                raise RuntimeError(f"RimWorld is open outside the test launcher (pid {', '.join(map(str, unrelated))}); leave that game "
-                                   "untouched and close it before running batches")
-            found = blockers(config, entries, mods, exclusive, launching)
-            if not found:
+    shown = failed = None
+    try:
+        while True:
+            to_close = own_to_close = None
+            with registry_lock():
+                entries, tickets = read_registry(), read_queue()
+                adopt_session(config, entries)
+                unrelated = unrelated_games(entries)
+                if unrelated:
+                    write_registry(entries)
+                    raise RuntimeError(f"RimWorld is open outside the test launcher (pid {', '.join(map(str, unrelated))}); leave that "
+                                       "game untouched and close it before running batches")
                 entry = own_entry(config, entries)
-                if entry is None or launching:
-                    entries = [e for e in entries if e is not entry]
-                    entry = {"pid": None, "created": None, "reserved": time.time(), "loading": time.time(), "launcher": me, "launcherCreated": my_created,
-                             "mod": config.name, "checkout": str(config.root.resolve()), "userdata": str(config.userdata),
-                             "packageId": config.package_id}
-                    entries.append(entry)
-                entry.update(mods=list(mods), busy=me, busyCreated=my_created, exclusive=exclusive)
+                others = [e for e in entries if e is not entry]
+                holding = entry and entry.get("busy") == me and entry.get("busyCreated") == my_created
+                if not any(t["pid"] == me for t in tickets) and not holding:
+                    tickets.append({"pid": me, "created": my_created, "mod": config.name, "checkout": str(config.root.resolve()),
+                                    "enqueued": time.time()})
+                position = next((i for i, t in enumerate(tickets) if t["pid"] == me), 0)
+                found = []
+                if not holding:
+                    found += [f"{describe_ticket(t)} is ahead in the queue" for t in tickets[:position]]
+                    found += [f"{describe_game(e)} has the test game" for e in others]
+                    if entry and entry.get("busy"):
+                        found.append(f"another command of this mod is using its game ({describe_game(entry)})")
+                if not found:
+                    if entry is None or launching:
+                        entries = [e for e in entries if e is not entry]
+                        entry = {"pid": None, "created": None, "reserved": time.time(), "loading": time.time(), "launcher": me,
+                                 "launcherCreated": my_created, "mod": config.name, "checkout": str(config.root.resolve()),
+                                 "config": str(config.path), "userdata": str(config.userdata), "packageId": config.package_id}
+                        entries.append(entry)
+                    entry.update(mods=list(mods), busy=me, busyCreated=my_created)
+                    write_registry(entries)
+                    write_queue([t for t in tickets if t["pid"] != me])
+                    return
+                if position == 0 and len(others) == 1 and not (entry and entry.get("busy")):
+                    to_close = idle_session(others[0])
+                elif close_own and position > 0 and entry and idle_session(entry):
+                    own_to_close = entry
                 write_registry(entries)
-                return len(entries) - 1
-            write_registry(entries)
-        if time.monotonic() >= deadline:
-            raise RuntimeError("waited for a test game until the timeout: " + " | ".join(found))
-        if found != shown:
-            print("Waiting: " + " | ".join(found), flush=True)
-            shown = found
-        time.sleep(2)
+                write_queue(tickets)
+            if own_to_close:
+                try:
+                    print(f"Closing this mod's idle session: {describe_ticket(tickets[0])} is first in the queue. This run "
+                          "relaunches it when its turn comes.", flush=True)
+                    _close_session(config)
+                    remove_developer_files(config)
+                    continue
+                except (OSError, RuntimeError) as error:
+                    if str(error) != failed:
+                        print(f"Could not close this mod's idle session ({error}); waiting.", flush=True)
+                        failed = str(error)
+            if to_close and close_other_session(to_close, quiet=failed == to_close["pid"]):
+                continue
+            if to_close:
+                failed = to_close["pid"]
+            if time.monotonic() >= deadline:
+                raise RuntimeError("waited for the test game until the timeout: " + " | ".join(found))
+            if found != shown:
+                print("Waiting (test games run one at a time): " + " | ".join(found), flush=True)
+                shown = found
+            time.sleep(2)
+    except BaseException:
+        with registry_lock():
+            write_queue([t for t in read_queue() if t["pid"] != me])
+        raise
 
 
 def register_launch(config, pid):
@@ -1043,7 +1117,7 @@ def register_launch(config, pid):
 
 
 def mark_loaded(config):
-    """The game reached the main menu with the runner ready, so the next game may start loading."""
+    """The game reached the main menu with the runner ready, so a deploy of a mod it loads may copy files again."""
     with registry_lock():
         entries = read_registry()
         entry = own_entry(config, entries)
@@ -1061,26 +1135,24 @@ def games_loading_mod(config):
 
 
 def release_game(config):
-    """End this command's use of its game: an open session stays registered as idle; a reservation or exited game is dropped."""
+    """End this command's use of its game: an open session stays registered as idle; a reservation or exited game is dropped.
+    Does nothing when another command holds the game."""
     with registry_lock():
         entries = read_registry()
         entry = own_entry(config, entries)
+        if entry and entry.get("busy") != os.getpid():
+            return
         if entry and not entry.get("pid"):
             entries.remove(entry)
         elif entry:
-            entry.update(busy=None, busyCreated=None, exclusive=False, loading=None)
+            entry.update(busy=None, busyCreated=None, loading=None)
         write_registry(entries)
-
-
-def other_games(config):
-    with registry_lock():
-        return [e for e in read_registry() if not same_path(e["userdata"], config.userdata)]
 
 
 # ---- Install lease: one checkout at a time owns an installed mod ----------------------------------------------------------
 # session_lock covers a single launcher command. The lease covers the whole loop (deploy, runs, close-session), so another
 # checkout or worktree of the same mod cannot deploy over a tree under test or launch between two of its runs. Leases are per
-# installed mod folder: different mods run side by side. It names the holder's checkout so a refused agent knows whom it is
+# installed mod folder: different mods' checkouts work side by side and take turns at the game. It names the holder's checkout so a refused agent knows whom it is
 # waiting for, instead of polling processes and messaging other sessions.
 
 LEASE_IDLE_MINUTES = 30  # an untouched lease whose mod has no game open is abandoned
@@ -1174,10 +1246,12 @@ def status(config):
         adopt_session(config, entries)
         write_registry(entries)
         unrelated = unrelated_games(entries)
+        tickets = read_queue()
     mine = own_entry(config, entries)
     print(f"RimWorld ({config.name}): {'running' if mine and mine.get('pid') else 'closed'}.")
     others = [e for e in entries if e is not mine]
-    print(f"Other test games: {'none' if not others else '; '.join(describe_game(e) for e in others)} (limit {max_games()}).")
+    print(f"Other test game: {'none' if not others else '; '.join(describe_game(e) for e in others)} (one runs at a time).")
+    print("Queue: " + ("empty" if not tickets else "; ".join(f"{i + 1}. {describe_ticket(t)}" for i, t in enumerate(tickets))) + ".")
     if unrelated:
         print(f"RimWorld outside the launcher: pid {', '.join(map(str, unrelated))}; runs refuse until it closes.")
     session = session_status(config)
@@ -1226,20 +1300,19 @@ def run_once(config, batch, seed, timeout, keep_open=False, record=False, ffmpeg
         manifest, saves_before, prefs_before = snapshot(config)
         check_batch(config, batch, manifest)
         selection = select_mods(config, batch, mod_set)
-        concurrent = claim_game(config, selection.mods, record or batch == "perf" or selection.name in EXCLUSIVE_SETS, launching=True,
-                                deadline=time.monotonic() + timeout)
+        claim_game(config, selection.mods, launching=True, deadline=time.monotonic() + timeout)
     except (OSError, ValueError, RuntimeError, ET.ParseError) as error:
         print("REFUSED:", error)
         return 3
     try:
         return _run_once_claimed(config, batch, seed, timeout, keep_open, record, ffmpeg, show_ui, startup_timeout, manifest,
-                                 saves_before, prefs_before, selection, concurrent)
+                                 saves_before, prefs_before, selection)
     finally:
         release_game(config)
 
 
 def _run_once_claimed(config, batch, seed, timeout, keep_open, record, ffmpeg, show_ui, startup_timeout, manifest, saves_before,
-                      prefs_before, selection, concurrent):
+                      prefs_before, selection):
     try:
         prepare_userdata(config, selection)
         clear_session(config)  # a fresh process shares the folder; drop any stale session files
@@ -1263,8 +1336,7 @@ def _run_once_claimed(config, batch, seed, timeout, keep_open, record, ffmpeg, s
                                    + ([config.arg("Cases", ",".join(config.cases))] if config.cases else [])
                                    + ([config.arg("KeepOpen", "true")] if keep_open else [])
                                    + ([config.arg("Record", "true")] if record else [])
-                                   + ([config.arg("ShowUI", "true")] if show_ui else [])
-                                   + ([config.arg("ConcurrentGames", concurrent)] if concurrent else []))
+                                   + ([config.arg("ShowUI", "true")] if show_ui else []))
         register_launch(config, process.pid)
         while process.poll() is None:
             if recording:
@@ -1476,7 +1548,7 @@ def self_check(config, seed=1):
     def run(batch, timeout, graceful=True):
         print(f"\n=== self-check: {batch}" + ("" if graceful else " (game killed at the limit)"), flush=True)
         config.last_run_dir = None
-        return run_session(config, batch, seed, timeout, graceful=graceful), config.last_run_dir
+        return run_session(config, batch, seed, timeout, graceful=graceful, release=False), config.last_run_dir
 
     def read(run_dir):
         path = run_dir / "report.json" if run_dir else None
@@ -1510,6 +1582,7 @@ def self_check(config, seed=1):
     expect(report.get("status") == "interrupted" and cases.get("diag-stall.forever") == "error",
            f"recovery: the killed run has status {report.get('status')}, cases {cases}; expected interrupted with the stalled case in error")
     close_session(config)
+    release_game(config)
     print()
     for problem in problems:
         print("SELF-CHECK FAIL:", problem)
@@ -1558,8 +1631,9 @@ def run_command(argv=None):
                              "not-selected skips; batches save time only where their code checks ctx.Selected. A pattern matching no "
                              "planned case is refused. Not for release or seam runs")
     launch.add_argument("--timeout", type=int, default=900,
-                        help="wall-clock seconds for the whole command, game startup included; the game closes the run with a report "
-                             f"{DEADLINE_GRACE} s before it and is killed at it. With several batches it applies to each one. Raise it for run-all: each batch may take up to its own limit (15 minutes by default)")
+                        help="wall-clock seconds for a batch, game startup included; the game closes the run with a report "
+                             f"{DEADLINE_GRACE} s before it and is killed at it. With several batches it applies to each one. Waiting "
+                             "in the queue for the test game gets its own --timeout before the run gives up. Raise it for run-all: each batch may take up to its own limit (15 minutes by default)")
     launch.add_argument("--startup-timeout", type=int, default=300, help="seconds a newly launched game has to load with the runner ready")
     launch.add_argument("--quit-on-finish", action="store_true", help="use a fresh process and close it after the run")
     launch.add_argument("--record", action="store_true", help="record the game window to build.mp4 in a fresh process")
