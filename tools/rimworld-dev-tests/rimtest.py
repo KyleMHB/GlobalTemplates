@@ -17,7 +17,8 @@ for that checkout's close-session; that checkout's next run waits its turn and r
 the test game and the queue.
 
 `run` reuses an idle launcher-owned RimWorld session at the main menu, or launches one, and sends the batch to it. The game
-window stays open with the progress panel; finish with close-session, which also removes the DevTests DLL. Several batches
+window stays open with the progress panel and closes itself after 5 minutes idle at the main menu; finish with
+close-session, which also removes the DevTests DLL. Several batches
 run in one command, grouped by mod set so batches that share a set share one launch.
 --quit-on-finish and --keep-open use a single fresh process instead.
 
@@ -801,8 +802,8 @@ def _run_claimed(config, batch, seed, timeout, startup_timeout, graceful, manife
     if failure or timed_out or report is None or not ready:
         print_diagnostics(config, run_dir)
         return 2
-    print("RimWorld is at the main menu, ready for the next batch. Leave it open; close-session only before rebuilding or "
-          "release-check. A queued run of another mod may close it; the next run here then relaunches.")
+    print("RimWorld is at the main menu, ready for the next batch. It closes itself after 5 minutes idle; finish with "
+          "close-session to close it now. A queued run of another mod may close it; the next run here then relaunches.")
     return result_code(report, problems)
 
 

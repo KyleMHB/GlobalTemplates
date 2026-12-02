@@ -14,6 +14,10 @@ internal static class RunnerSession
 {
     private static string token, productionHash, developerHash, harnessHash, runtimeHash;
     private static DateTime nextPoll;
+    // An agent may never send close-session (its turn ended, or it forgot), and that game then holds the one test-game slot.
+    // Five minutes idle covers the gap between an agent's back-to-back batches.
+    private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(5);
+    private static readonly Stopwatch idleFor = new();
     private static readonly JsonSerializerOptions options = new() { IncludeFields = true };
     private static string StatusPath => Path.Combine(TestRunner.EvidenceRoot, "session.json");
     private static string RequestPath => Path.Combine(TestRunner.EvidenceRoot, "session-request.json");
@@ -61,7 +65,20 @@ internal static class RunnerSession
         // refused as a sharing violation or as access denied.
         try { File.Move(temp, StatusPath, true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
-        if (TestRunner.Running || !File.Exists(RequestPath)) return;
+        if (!idle) idleFor.Reset();
+        else if (!idleFor.IsRunning) idleFor.Start();
+        if (TestRunner.Running) return;
+        if (!File.Exists(RequestPath))
+        {
+            // Only with no request waiting, so a run sent at the limit is never met by a closing game.
+            if (idle && idleFor.Elapsed >= IdleLimit)
+            {
+                Log.Message(Harness.Settings.LogPrefix + $"Closing: idle at the main menu for {IdleLimit.TotalMinutes:0} min.");
+                Root.Shutdown();
+            }
+            return;
+        }
+        idleFor.Restart();
         Request request;
         try { request = JsonSerializer.Deserialize<Request>(File.ReadAllText(RequestPath), options); }
         catch (JsonException ex)

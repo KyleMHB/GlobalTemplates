@@ -4,6 +4,10 @@
 
 ## 2026-12-02
 
+### Fixed
+
+- A RimWorld Dev Tests game left idle at the main menu now closes itself after 5 minutes. Agents often never sent `close-session`, so a finished mod's game stayed open and held the one test-game slot. The next run relaunches as before. Each mod picks this up when its DevTests DLL is next rebuilt.
+
 ### Changed
 
 - The author profile says to check a new mod idea hasn't already been made before filing it: search the game's Steam Workshop with a few phrasings, plus a web search, and record the closest matches in the issue.
