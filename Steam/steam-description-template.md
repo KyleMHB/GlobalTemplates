@@ -34,7 +34,7 @@ Write Steam BBCode, not Markdown:
 - Linked images: `[url=https://example.com][img]https://example.com/image.png[/img][/url]`
 - Divider: `[hr][/hr]`
 
-Steam limits a description to 8,000 characters, and BBCode tags count toward that limit. Aim for well under it so later updates have room. `preview-workshop.py` reports the length and warns when it is over.
+Steam limits a description to 8,000 characters, and BBCode tags count toward that limit. Treat it as a ceiling, not a target: aim for about half, with each fact said once. Players read a long page as information overload and, from modders, as a sign of AI writing (Progression Discord feedback on Loot Scavenging, 2026-12-02; its page went from 7,500 to 4,000 characters). Detail about individual settings belongs in the mod's settings tooltips, not on the page. `preview-workshop.py` reports the length and warns when it is over.
 
 Keep release notes out of the description. Put them in Steam's Change Notes for each update.
 
@@ -54,7 +54,7 @@ Use this reader-first order and omit only the sections marked as conditional:
 10. AI disclosure, when the author provides one
 11. Links, when present
 
-A status line, when it applies, sits above Description and is not a section. Description, Features, and How to Use must remain the first three content sections. Dependencies must appear after How to Use. Fork History, Credits, and License must remain below the player-facing sections. When present, Links must be the final section.
+A status line, when it applies, sits above Description and is not a section. Description, Features, and How to Use, or the illustrated feature sections that carry them, must remain the first content sections. Dependencies must appear after How to Use. Fork History, Credits, and License must remain below the player-facing sections. When present, Links must be the final section.
 
 ## Section guidance
 
@@ -78,7 +78,9 @@ Use confirmed values only. If a value cannot be confirmed, leave that clause out
 
 State what the mod changes and how that affects the player. Keep the summary concise and evidence-based.
 
-Open with the brief's hook so the player benefit comes first. Make the why plain within the first paragraph: the problem, how the mod answers it, and what the player still gets. Mechanics such as triggers and exceptions come after it. When choice among similar mods matters, a short second paragraph can say what sets this one apart, such as how configurable it is. Lore, background or a fair statement of a likely doubt can follow. When a likely doubt matters, state it the way the reader would, then answer it with mechanics.
+Open with the brief's hook so the player benefit comes first. Make the why plain within the first paragraph: the problem, how the mod answers it, and what the player still gets. Write it as plain sentences, not as "The problem / The solution / The options" headings, which players read as a business presentation. Mechanics such as triggers and exceptions come after it. When choice among similar mods matters, a short second paragraph can say what sets this one apart, such as how configurable it is. Lore or background can follow.
+
+Say what the mod does and stop. Answer a doubt only when players have raised it or it decides whether they subscribe, such as save safety. Sentences that head off every possible misreading ("so a raid does not destroy medicine", "your colonists keep their gear too") make the page longer and cost trust.
 
 Keep the Description to the brief's messages. Limit any list here to about five items. Move longer supporting lists, such as balance details, into Features as their own subsection, so the version declaration and Features stay near the top.
 
@@ -94,7 +96,9 @@ Refresh this declaration whenever the release version changes, and keep exactly 
 
 ### Features
 
-Use a scannable BBCode list of confirmed player-facing features. Pair each claim with the mechanic or number that supports it.
+Use a scannable BBCode list of confirmed player-facing features. Pair each claim with the mechanic or number that supports it. Start items with plain words, not a bold label on every item; players called that pattern out as AI-written.
+
+List only what the Description and the illustrated sections do not already say. When the page has a section with media for each main feature, those sections can carry the features and How to Use, and a separate list that repeats them should go.
 
 ### How to Use
 
@@ -102,7 +106,7 @@ Explain how players enable, configure, and use the mod in-game. Include relevant
 
 ### Settings and Configuration
 
-Include this section only when settings change player-visible behavior. State where players find each documented setting and what it changes.
+Include this section only when settings change player-visible behavior. Say where the settings are and name the few that change how the mod plays. Do not walk through every setting: for a highly configurable mod that section would outgrow the rest of the page, and the settings screen already explains them.
 
 ### Requirements and Dependencies
 
@@ -163,7 +167,7 @@ When the project has a confirmed place for bug reports, such as GitHub Issues or
 
 ## Applicability
 
-Description, Features, How to Use, and License are required. Settings and Configuration, Requirements and Dependencies, Compatibility, Load Order, Multiplayer, and Save Safety, and Credits are conditional. Fork History is required only for forks. The status line is required for forks and for obsolete or discontinued mods. AI disclosure is included only when the author provides one. Links is conditional. Include it only when at least one confirmed and permitted link remains, and put all additional reference links there. Do not add empty sections or placeholder links.
+Description and License are required. Features and How to Use are required content; they may live in illustrated feature sections instead of their own headings, as the Features guidance describes. Settings and Configuration, Requirements and Dependencies, Compatibility, Load Order, Multiplayer, and Save Safety, and Credits are conditional. Fork History is required only for forks. The status line is required for forks and for obsolete or discontinued mods. AI disclosure is included only when the author provides one. Links is conditional. Include it only when at least one confirmed and permitted link remains, and put all additional reference links there. Do not add empty sections or placeholder links.
 
 ## Update rules
 
@@ -198,7 +202,7 @@ Then score the draft from 1 to 10 for directness, rhythm, trust in the reader, s
 
 ## Validation
 
-Confirm BBCode tags are balanced, Markdown formatting is absent, the description is within Steam's 8,000-character limit and contains no release notes, required sections are present, the reader-first order is preserved, the Description opens with the hook and covers no more than the brief's messages, How to Use gives actionable instructions, dependencies follow How to Use, a fork, obsolete, or discontinued mod opens with one status line above Description, fork history explains both purpose and differences when applicable, Links is last, badge destinations use confirmed values, links are confirmed, and compatibility and license claims match project evidence.
+Confirm BBCode tags are balanced, Markdown formatting is absent, the description is within Steam's 8,000-character limit and contains no release notes, required sections are present, the reader-first order is preserved, the Description opens with the hook and covers no more than the brief's messages, How to Use gives actionable instructions, dependencies follow How to Use, a fork, obsolete, or discontinued mod opens with one status line above Description, fork history explains both purpose and differences when applicable, Links is last, badge destinations use confirmed values, links are confirmed, compatibility and license claims match project evidence, and every behavior claim matches the mod's own in-game text, such as its inspect strings and setting tooltips. Headings use one capitalization style throughout, sentence case by default.
 
 When a mod release version is available, confirm that exactly one Mod version declaration appears in Description, its value matches the authoritative release metadata, and no version placeholder remains. Otherwise, confirm that the delivery reports the missing version evidence.
 
