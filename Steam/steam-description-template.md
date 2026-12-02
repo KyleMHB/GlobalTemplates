@@ -82,17 +82,21 @@ Open with the brief's hook so the player benefit comes first. Make the why plain
 
 Say what the mod does and stop. Answer a doubt only when players have raised it or it decides whether they subscribe, such as save safety. Sentences that head off every possible misreading ("so a raid does not destroy medicine", "your colonists keep their gear too") make the page longer and cost trust.
 
-Keep the Description to the brief's messages. Limit any list here to about five items. Move longer supporting lists, such as balance details, into Features as their own subsection, so the version declaration and Features stay near the top.
+Keep the Description to the brief's messages. Limit any list here to about five items. Move longer supporting lists, such as balance details, into Features as their own subsection, so the version block and Features stay near the top.
 
-After the summary, include one small version declaration within the Description section:
+After the opening paragraph and any intro images, directly before the first heading, include this block, the same on every page:
 
 ```text
 [b]Mod version:[/b] {mod-version}
+[b]Game versions:[/b] {game} {game-versions}
+[b]Languages:[/b] {languages}
 ```
 
-Replace `{mod-version}` with the mod release version from authoritative project release metadata for the artifact being published, such as `mod.json.version` for Wayward. Preserve the complete version, including any prerelease suffix. Keep supported game versions separately labeled.
+- `{mod-version}`: the mod release version from authoritative project release metadata for the artifact being published, such as `About.xml` `<modVersion>` for RimWorld or `mod.json.version` for Wayward. Preserve the complete version, including any prerelease suffix.
+- `{game} {game-versions}`: the game name and the versions the mod declares, such as `RimWorld 1.6 and 1.7` from `<supportedVersions>`. Omit the line when the project declares none.
+- `{languages}`: every language the mod ships, from its language folders or localization files. Write each in its own script with the English name in parentheses, such as `简体中文 (Simplified Chinese)`, with English plain. Add no note about how the translations were made.
 
-Refresh this declaration whenever the release version changes, and keep exactly one `Mod version` line. If the mod version cannot be established from authoritative evidence, omit the declaration and report the missing evidence; never leave a placeholder or infer the mod version from a game version or update date.
+Keep the block's facts out of the rest of the page: no second version line, and no requirement bullet that only restates the game version. Refresh the block whenever the release version or shipped languages change, and keep exactly one `Mod version` line. If the mod version cannot be established from authoritative evidence, omit the declaration and report the missing evidence; never leave a placeholder or infer the mod version from a game version or update date.
 
 ### Features
 
@@ -204,7 +208,7 @@ Then score the draft from 1 to 10 for directness, rhythm, trust in the reader, s
 
 Confirm BBCode tags are balanced, Markdown formatting is absent, the description is within Steam's 8,000-character limit and contains no release notes, required sections are present, the reader-first order is preserved, the Description opens with the hook and covers no more than the brief's messages, How to Use gives actionable instructions, dependencies follow How to Use, a fork, obsolete, or discontinued mod opens with one status line above Description, fork history explains both purpose and differences when applicable, Links is last, badge destinations use confirmed values, links are confirmed, compatibility and license claims match project evidence, and every behavior claim matches the mod's own in-game text, such as its inspect strings and setting tooltips. Headings use one capitalization style throughout, sentence case by default.
 
-When a mod release version is available, confirm that exactly one Mod version declaration appears in Description, its value matches the authoritative release metadata, and no version placeholder remains. Otherwise, confirm that the delivery reports the missing version evidence.
+When a mod release version is available, confirm that exactly one Mod version line appears, in the version block before the first heading, its value matches the authoritative release metadata, and no placeholder remains. Confirm the Languages line lists every shipped language. Otherwise, confirm that the delivery reports the missing version evidence.
 
 ## Delivery
 
