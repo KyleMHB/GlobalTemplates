@@ -48,6 +48,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import re
 import shutil
 import subprocess
@@ -978,7 +979,23 @@ def adopt_session(config, entries):
     if created:
         entries.append({"pid": status["pid"], "created": created, "mod": config.name, "checkout": str(config.root.resolve()),
                         "config": str(config.path), "userdata": str(config.userdata), "packageId": config.package_id,
-                        "mods": session_mods(config) and session_mods(config).get("mods") or [], "busy": None, "busyCreated": None})
+                        **close_paths(config), "mods": session_mods(config) and session_mods(config).get("mods") or [], "busy": None, "busyCreated": None})
+
+
+def close_paths(config):
+    """What closing a session needs, so a queued run of another mod can close it after that checkout (often an agent's
+    worktree) is deleted and its devtests.json with it."""
+    return {"evidenceRoot": str(config.evidence_root), "devAssemblies": str(config.dev_assemblies),
+            "devDlls": [build.name for build in config.developer_builds]}
+
+
+def closing_config(entry):
+    """Enough of another mod's config to close its session: the paths the registry stored, else its devtests.json (an entry
+    from a launcher too old to store them)."""
+    if entry.get("evidenceRoot"):
+        return SimpleNamespace(evidence_root=Path(entry["evidenceRoot"]), dev_assemblies=Path(entry["devAssemblies"]),
+                               developer_builds=[Path(name) for name in entry["devDlls"]])
+    return load_config(entry["config"])
 
 
 def unrelated_games(entries):
@@ -1007,7 +1024,7 @@ def describe_ticket(ticket):
 def idle_session(entry):
     """An idle launcher session at the main menu that another mod's run may close; None if it is busy, starting, a fresh
     --keep-open process, or from a launcher too old to record its config."""
-    if entry.get("busy") or entry.get("loading") or not entry.get("pid") or not entry.get("config"):
+    if entry.get("busy") or entry.get("loading") or not entry.get("pid") or not (entry.get("evidenceRoot") or entry.get("config")):
         return None
     return entry
 
@@ -1016,7 +1033,7 @@ def close_other_session(entry, quiet=False):
     """Close another mod's idle session so the queue can move. False when that checkout is using it or it isn't idle; quiet
     skips repeating the reason."""
     try:
-        other = load_config(entry["config"])
+        other = closing_config(entry)
         with session_lock(other):
             status = session_status(other)
             if not status or time.time() * 1000 - status["heartbeat"] > 10000 or status["state"] != "idle":
@@ -1068,7 +1085,8 @@ def claim_game(config, mods, launching, deadline, close_own=False):
                         entries = [e for e in entries if e is not entry]
                         entry = {"pid": None, "created": None, "reserved": time.time(), "loading": time.time(), "launcher": me,
                                  "launcherCreated": my_created, "mod": config.name, "checkout": str(config.root.resolve()),
-                                 "config": str(config.path), "userdata": str(config.userdata), "packageId": config.package_id}
+                                 "config": str(config.path), "userdata": str(config.userdata), "packageId": config.package_id,
+                                 **close_paths(config)}
                         entries.append(entry)
                     entry.update(mods=list(mods), busy=me, busyCreated=my_created)
                     write_registry(entries)

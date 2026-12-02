@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- A queued RimWorld Dev Tests run can now close another mod's idle game after that checkout was deleted. The registry used to point at the checkout's `devtests.json`, often inside an agent's worktree, and once the worktree was cleaned up other mods waited for the game instead of closing it. It now stores the paths closing needs.
 - A RimWorld Dev Tests game left idle at the main menu now closes itself after 5 minutes. Agents often never sent `close-session`, so a finished mod's game stayed open and held the one test-game slot. The next run relaunches as before. Each mod picks this up when its DevTests DLL is next rebuilt.
 
 ### Changed
