@@ -2,6 +2,12 @@
 
 <!-- Agent read route: read only the newest relevant release; locate older versions by searching `^## ` headings. -->
 
+## 2026-12-02
+
+### Changed
+
+- The author profile says to check a new mod idea hasn't already been made before filing it: search the game's Steam Workshop with a few phrasings, plus a web search, and record the closest matches in the issue.
+
 ## 2026-11-28
 
 ### Fixed
