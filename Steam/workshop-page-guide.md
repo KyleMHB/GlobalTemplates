@@ -22,7 +22,7 @@ Follow the description template's order. A fork, obsolete or discontinued mod op
 
 1. **Opening:** the hook paragraph under no heading, the intro clip or before/after, then the template's version block.
 2. **Topic sections:** one heading per main feature, named for it, each with its image or clip, what it does and how the player uses it. Put numerical examples here when they help explain a feature. No separate Features or How to Use section.
-3. **Settings:** where they are and the few that change how the mod plays.
+3. **Settings:** where they are, the few that change how the mod plays, and a screenshot of the settings window opened from the main menu, cropped to that window.
 4. **Requirements and compatibility:** one list of confirmed requirements, integrations, load order, limitations and save safety.
 5. **Fork history:** required for a fork; explain its purpose and meaningful differences.
 6. **Credits and license**, following the template's applicability rules.

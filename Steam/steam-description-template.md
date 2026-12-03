@@ -108,7 +108,9 @@ A mod that does one small thing can use a single topic section. Don't add a catc
 
 ### Settings
 
-Include this section only when settings change player-visible behavior. Say where the settings are and name the few that change how the mod plays. Do not walk through every setting: for a highly configurable mod that section would outgrow the rest of the page, and the settings screen already explains them.
+Include this section when the mod has a settings window. Say where the settings are and name the few that change how the mod plays. Do not walk through every setting: for a highly configurable mod that section would outgrow the rest of the page, and the settings screen already explains them.
+
+Show the settings window as an image in this section. Capture it opened from the game's main menu, so no save is needed, with default values, and crop it to the settings window alone: no menu behind it, desktop or game UI around it. Keep the file as `docs/images/workshop/settings.png` and host it like the page's other images. Retake it when the settings change. When the window scrolls, capture the top of it rather than stitching captures together.
 
 ### Requirements and compatibility
 
@@ -169,7 +171,7 @@ When the project has a confirmed place for bug reports, such as GitHub Issues or
 
 ## Applicability
 
-The opening, at least one topic section, and the license are required content. Settings, Requirements and compatibility, and credits are conditional. Fork history is required only for forks. The status line is required for forks and for obsolete or discontinued mods. AI disclosure is included only when the author provides one. Links is conditional. Include it only when at least one confirmed and permitted link remains, and put all additional reference links there. Do not add empty sections or placeholder links.
+The opening, at least one topic section, and the license are required content. Settings, with its settings window image, is required when the mod has a settings window. Requirements and compatibility, and credits are conditional. Fork history is required only for forks. The status line is required for forks and for obsolete or discontinued mods. AI disclosure is included only when the author provides one. Links is conditional. Include it only when at least one confirmed and permitted link remains, and put all additional reference links there. Do not add empty sections or placeholder links.
 
 ## Update rules
 
@@ -204,7 +206,7 @@ Then score the draft from 1 to 10 for directness, rhythm, trust in the reader, s
 
 ## Validation
 
-Confirm BBCode tags are balanced, Markdown formatting is absent, the description is within Steam's 8,000-character limit and contains no release notes, required content is present, the reader-first order is preserved, the page opens with the hook under no heading and the opening covers no more than the brief's messages, no heading reads "Description", "Features" or "How to use", every heading names a topic, no fact is repeated in a later section, each topic section says how to use its feature where the player has to act, dependencies follow the topic sections, a fork, obsolete, or discontinued mod opens with one status line above the opening, fork history explains both purpose and differences when applicable, Links is last, badge destinations use confirmed values, links are confirmed, compatibility and license claims match project evidence, and every behavior claim matches the mod's own in-game text, such as its inspect strings and setting tooltips. Headings use one capitalization style throughout, sentence case by default.
+Confirm BBCode tags are balanced, Markdown formatting is absent, the description is within Steam's 8,000-character limit and contains no release notes, required content is present, the reader-first order is preserved, the page opens with the hook under no heading and the opening covers no more than the brief's messages, no heading reads "Description", "Features" or "How to use", every heading names a topic, no fact is repeated in a later section, each topic section says how to use its feature where the player has to act, a mod with a settings window shows it cropped to that window in the Settings section, dependencies follow the topic sections, a fork, obsolete, or discontinued mod opens with one status line above the opening, fork history explains both purpose and differences when applicable, Links is last, badge destinations use confirmed values, links are confirmed, compatibility and license claims match project evidence, and every behavior claim matches the mod's own in-game text, such as its inspect strings and setting tooltips. Headings use one capitalization style throughout, sentence case by default.
 
 When a mod release version is available, confirm that exactly one Mod version line appears, in the version block before the first heading, its value matches the authoritative release metadata, and no placeholder remains. Confirm the Languages line lists every shipped language. Otherwise, confirm that the delivery reports the missing version evidence.
 
