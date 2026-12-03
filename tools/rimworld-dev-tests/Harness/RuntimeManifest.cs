@@ -22,10 +22,10 @@ internal static class RuntimeManifest
             .SelectMany(d => Directory.GetFiles(d, "*", SearchOption.AllDirectories))
             .Concat(s.RuntimeFiles.Select(p => Path.Combine(Root, p)).Where(File.Exists))
             .Where(p => !p.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(p) != s.DevDllName && Path.GetFileName(p) != "RimWorldDevTests.dll" && !s.ExtraRuntimeExclusions.Contains(Path.GetFileName(p)))
-            .Select(p => (name: Path.GetRelativePath(Root, p).Replace('\\', '/').ToLowerInvariant(), path: p))
+            .Select(p => (name: Compat.RelativePath(Root, p).Replace('\\', '/').ToLowerInvariant(), path: p))
             .OrderBy(p => p.name, StringComparer.Ordinal);
         var text = new StringBuilder();
-        foreach (var p in files) text.Append(p.name).Append('\0').Append(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p.path))).ToLowerInvariant()).Append('\n');
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString()))).ToLowerInvariant();
+        foreach (var p in files) text.Append(p.name).Append('\0').Append(Compat.Sha256Hex(p.path)).Append('\n');
+        return Compat.Sha256Hex(Encoding.UTF8.GetBytes(text.ToString()));
     }
 }

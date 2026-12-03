@@ -35,7 +35,7 @@ public static class RunRecording
     {
         hideUI = request.HideUI;
         readyAt = DateTime.UtcNow;
-        Write("ready", new { utc = readyAt.ToString("o"), window = "RimWorld.exe", hideUI, width = Screen.width, height = Screen.height });
+        Write("ready", new { utc = readyAt.ToString("o"), window = System.Diagnostics.Process.GetCurrentProcess().ProcessName + ".exe", hideUI, width = Screen.width, height = Screen.height });
     }
 
     public static string Problem()

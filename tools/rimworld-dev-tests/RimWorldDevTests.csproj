@@ -1,7 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>RimWorldDevTests</AssemblyName>
-    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <!-- Both game versions: a mod's DevTests project gets the build matching its own target framework. -->
+    <DevTestsTargetFrameworks>net472;net9.0</DevTestsTargetFrameworks>
   </PropertyGroup>
   <Import Project="RimWorldDevTests.props" />
+  <PropertyGroup>
+    <OutputPath Condition="'$(TargetFramework)' == 'net9.0'">bin\$(Configuration)\</OutputPath>
+    <OutputPath Condition="'$(TargetFramework)' == 'net472'">bin\$(Configuration)\1.6\</OutputPath>
+  </PropertyGroup>
 </Project>

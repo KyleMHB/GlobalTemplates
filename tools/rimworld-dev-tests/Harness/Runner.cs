@@ -514,7 +514,7 @@ internal class Controller
         }
         finally { RunnerIdentity.Set(Current.Game, identity); }
         if (!File.Exists(path)) throw new SetupException("showcase save was not written: " + name);
-        string hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+        string hash = Compat.Sha256Hex(path);
         File.WriteAllText(Path.Combine(dir, "showcase-save.json"), System.Text.Json.JsonSerializer.Serialize(new
         {
             file = Path.GetFileName(path), sha256 = hash, phase = "base-built-before-tour", runnerOwned = false,
@@ -732,5 +732,5 @@ internal static class EnvironmentInfo
         return environment;
     }
 
-    public static string Sha256(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+    public static string Sha256(string path) => Compat.Sha256Hex(path);
 }

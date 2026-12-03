@@ -138,7 +138,7 @@ public class Progress
     {
         string temp = path + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(this, Options));
-        File.Move(temp, path, true);
+        Compat.MoveOverwrite(temp, path);
     }
 
     // Case ids are scoped to their batch: two batches may plan the same id (both have dark.reload).

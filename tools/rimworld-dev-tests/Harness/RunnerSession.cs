@@ -41,7 +41,7 @@ internal static class RunnerSession
         Directory.CreateDirectory(TestRunner.EvidenceRoot);
     }
 
-    private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+    private static string Hash(string path) => Compat.Sha256Hex(path);
 
     public static void Frame()
     {
@@ -63,7 +63,7 @@ internal static class RunnerSession
         }));
         // A launcher may briefly hold the previous status file open while reading on Windows; replacing an open file is
         // refused as a sharing violation or as access denied.
-        try { File.Move(temp, StatusPath, true); }
+        try { Compat.MoveOverwrite(temp, StatusPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
         if (!idle) idleFor.Reset();
         else if (!idleFor.IsRunning) idleFor.Start();

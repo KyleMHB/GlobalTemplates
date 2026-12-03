@@ -66,7 +66,7 @@ internal static class TestPresentation
     {
         string Measure(string value) => bold ? "<b>" + value + "</b>" : value;
         if (Text.CalcSize(Measure(text)).x <= width) return text;
-        while (text.Length > 0 && Text.CalcSize(Measure(text + "…")).x > width) text = text[..^1];
+        while (text.Length > 0 && Text.CalcSize(Measure(text + "…")).x > width) text = text.Substring(0, text.Length - 1);
         return text.Length == 0 ? "" : text.TrimEnd() + "…";
     }
 

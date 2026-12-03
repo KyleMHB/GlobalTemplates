@@ -75,10 +75,27 @@ def resolve_game_dir():
     return Path(os.environ.get("RIMWORLD_DIR") or core.local_value(LOCAL_CONFIG, "gameDir") or DEFAULT_GAME_DIR)
 
 
+def read_game_version(game_dir):
+    """The install's full version text from Version.txt ("1.6.4871 rev590"), or None when it has none."""
+    try:
+        return (Path(game_dir) / "Version.txt").read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
 GAME_DIR = resolve_game_dir()
-GAME_VERSION = "1.7"
-WORKSHOP_DIR = GAME_DIR.parents[1] / "workshop/content/294100"
+GAME_VERSION_TEXT = read_game_version(GAME_DIR)
+# The load-folder version ("1.6", "1.7") of the selected install. Every version-specific choice below follows it, so pointing
+# RIMWORLD_DIR or gameDir at a 1.6 install (such as a SteamCMD copy of the public branch) tests on 1.6.
+GAME_VERSION = ".".join(GAME_VERSION_TEXT.split()[0].split(".")[:2]) if GAME_VERSION_TEXT else "1.7"
+# 1.7's Waylith build ships RimWorld.exe; 1.6 and earlier Unity builds ship RimWorldWin64.exe.
+GAME_EXE = "RimWorldWin64.exe" if (GAME_DIR / "RimWorldWin64.exe").is_file() else "RimWorld.exe"
+GAME_EXES = ("RimWorld.exe", "RimWorldWin64.exe")
+WORKSHOP_DIR = Path(core.local_value(LOCAL_CONFIG, "workshopDir") or GAME_DIR.parents[1] / "workshop/content/294100")
 SAVE_DATA = Path.home() / "AppData/LocalLow/Ludeon Studios/RimWorld by Ludeon Studios"
+# 1.7's engine always logs to Logs/Player.log, ignoring -savedatafolder and Unity's -logFile (observed 2026-11-09, 1.7.5000).
+# Unity (1.6) writes Player.log in the company/product folder itself.
+PLAYER_LOG = SAVE_DATA / ("Logs/Player.log" if GAME_EXE == "RimWorld.exe" else "Player.log")
 USER_MODS_CONFIG = SAVE_DATA / "Config/ModsConfig.xml"
 AUTOSAVE_PREFS = ("autosaveIntervalDays", "autosavesCount")
 # The harness's copy of Prefs.xml keeps the player's display settings but not these, so runs behave the same on every machine.
@@ -115,12 +132,11 @@ class Config:
     batch_mod_sets: dict
     # Mod sets that break a loadAfter/loadBefore rule on purpose ("looseOrderSets"): players load mods in the wrong order too.
     loose_order_sets: tuple = ()
-    process_name: str = "RimWorld.exe"
+    process_name: str = GAME_EXE
     # The player's real data: never written by a run, and checked afterwards to prove it.
     saves_dir: Path = SAVE_DATA / "Saves"
     prefs_path: Path = SAVE_DATA / "Config/Prefs.xml"
-    # 1.7's engine always logs here, ignoring -savedatafolder and Unity's -logFile (observed 2026-11-09, 1.7.5000).
-    player_log: Path = SAVE_DATA / "Logs/Player.log"
+    player_log: Path = PLAYER_LOG
     # File names HarnessSettings.ExtraRuntimeExclusions leaves out of the runtime hash ("runtimeExclusions").
     runtime_exclusions: tuple = ()
     last_run_dir: Path = None
@@ -158,18 +174,35 @@ class Config:
         return f"-{self.arg_prefix}{name}={value}"
 
 
+def installed_mod_dir(mod_dir):
+    """modDir names the mod's folder in one install. Testing another install (RIMWORLD_DIR) uses the folder of the same name in
+    that install's Mods."""
+    mod_dir = Path(mod_dir)
+    if mod_dir.parent.name.lower() == "mods" and not same_path(mod_dir.parent.parent, GAME_DIR):
+        return GAME_DIR / "Mods" / mod_dir.name
+    return mod_dir
+
+
+def for_game_version(data, key):
+    """data[key], or its entry for the selected game version in data[key + "ByVersion"] ({"1.6": ...})."""
+    return data.get(key + "ByVersion", {}).get(GAME_VERSION, data[key])
+
+
 def load_config(path):
     path = Path(path).resolve()
     data = json.loads(path.read_text(encoding="utf-8"))
     root = path.parent.parent  # <mod>/DevTests/devtests.json
-    userdata = HARNESS_ROOT / "work/userdata" / data["argPrefix"]
+    # Each game version keeps its own save data and evidence; 1.7 keeps the original folder.
+    userdata = HARNESS_ROOT / "work/userdata" / (data["argPrefix"] + ("" if GAME_VERSION == "1.7" else "-" + GAME_VERSION))
     about = read_about(root)
-    return Config(name=data["name"], arg_prefix=data["argPrefix"], root=root, mod_dir=Path(data["modDir"]),
-                  runtime_root=root / data.get("runtimeRoot", "."), production_dll=root / data.get("runtimeRoot", ".") / data["productionDll"], dev_assemblies=Path(data["modDir"]) / Path(data["productionDll"]).parent, dev_build=root / data["devBuild"],
+    mod_dir = installed_mod_dir(data["modDir"])
+    production_dll = for_game_version(data, "productionDll")
+    return Config(name=data["name"], arg_prefix=data["argPrefix"], root=root, mod_dir=mod_dir,
+                  runtime_root=root / data.get("runtimeRoot", "."), production_dll=root / data.get("runtimeRoot", ".") / production_dll, dev_assemblies=mod_dir / Path(production_dll).parent, dev_build=root / for_game_version(data, "devBuild"),
                   dev_project=root / data.get("devProject", "DevTests"),
                   evidence_root=userdata / data["evidenceFolder"], runtime_folders=tuple(data["runtimeFolders"]),
                   runtime_files=tuple(data.get("runtimeFiles", ["LoadFolders.xml"])),
-                  game_command=[str(GAME_DIR / "RimWorld.exe")], userdata=userdata,
+                  game_command=[str(GAME_DIR / GAME_EXE)], userdata=userdata,
                   package_id=about.package_id if about else "",
                   mod_sets={name: [i.lower() for i in ids] for name, ids in data.get("modSets", {}).items()},
                   batch_mod_sets=data.get("batchModSets", {}),
@@ -328,6 +361,9 @@ def prepare_userdata(config, selection):
         shutil.copy2(config.prefs_path, folder / "Prefs.xml")  # once; the harness owns this copy afterwards
     pin_prefs(folder / "Prefs.xml", config.language)
     version = ET.parse(USER_MODS_CONFIG).getroot().findtext("version") if USER_MODS_CONFIG.is_file() else None
+    # The player's list was last saved by their own game; another version's install gets its own version text.
+    if GAME_VERSION_TEXT and (not version or not version.startswith(GAME_VERSION + ".")):
+        version = GAME_VERSION_TEXT
     # Every installed DLC must be "known", or RimWorld treats it as new and may enable it or open a dialog.
     expansions = [i for i in index if i.startswith("ludeon.rimworld.")]
     lines = ['<?xml version="1.0" encoding="utf-8"?>', "<ModsConfigData>"]
@@ -884,7 +920,8 @@ def process_created(pid):
 
 
 def rimworld_pids():
-    return core.pids("RimWorld.exe")
+    # Either version's game counts: a player's 1.7 game and a 1.6 test game would still share the player's log and data.
+    return [pid for name in GAME_EXES for pid in core.pids(name)]
 
 
 def same_path(a, b):

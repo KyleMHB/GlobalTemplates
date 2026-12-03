@@ -30,7 +30,21 @@ Defaults assume Steam's standard folder, `C:\Program Files (x86)\Steam\steamapps
   ```
 
   Set `HarmonyPath` there too when Harmony is not under the same Steam library.
-- `rimtest.local.json` for the launcher: `{ "gameDir": "D:/Steam/steamapps/common/RimWorld" }`. The `RIMWORLD_DIR` environment variable overrides it.
+- `rimtest.local.json` for the launcher: `{ "gameDir": "D:/Steam/steamapps/common/RimWorld" }`. The `RIMWORLD_DIR` environment variable overrides it. `workshopDir` overrides the Workshop folder, which otherwise sits beside the game's Steam library.
+
+## Testing on RimWorld 1.6
+
+The launcher reads the game version from the selected install's `Version.txt`. A 1.6 install launches `RimWorldWin64.exe` and reads Unity's `Player.log` from the company folder, which has no `Logs/` folder. Save data and evidence go to `work/userdata/<argPrefix>-1.6`, so they never mix with 1.7 runs. A mod's installed folder in `modDir` maps to the folder of the same name in that install's `Mods`.
+
+To run a mod's tests there:
+
+1. In the DevTests project, set `DevTestsTargetFrameworks` to `net472;net9.0`, with `OutputPath` and `DevTestsProductionDll` per `TargetFramework`.
+   - net472 builds against `Krafs.Rimworld.Ref` 1.6.4871 and Harmony's `1.6/Assemblies`, and defines `RW_1_6`.
+   - net9.0 defines `RW_1_7`.
+2. In `devtests.json`, give `productionDllByVersion` and `devBuildByVersion` entries for `"1.6"`.
+3. Set `RIMWORLD_DIR` to the 1.6 install.
+
+Mono on 1.6 has no `System.Text.Json`. The net472 harness carries a stand-in for the part of its API that DevTests code uses (`Harness/SystemTextJson16.cs`), and `Compat` covers the few other .NET APIs 1.6 lacks. A SteamCMD install doesn't load Workshop subscriptions, so copy dependencies such as Harmony into its `Mods`.
 
 ## Build and run
 
