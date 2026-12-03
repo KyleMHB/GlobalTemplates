@@ -14,7 +14,7 @@ Before drafting, write a short internal brief. Keep it out of `steam-description
 
 - **Reader:** a player skimming the Workshop who decides from the opening lines whether to scroll on. Note what they are likely to doubt, such as balance, performance or save safety.
 - **Why:** the problem in the player's game that the mod fixes, as the player would put it, such as "one raid hands my tribal colony assault rifles". Add what the player keeps or gains that the obvious fix would lose, and, when other mods cover the same ground, why a player would pick this one. A page that lists features without this answers what the mod does but not why to install it.
-- **Messages:** at most three things the reader should remember, led by the why. Other details belong in Features or later sections.
+- **Messages:** at most three things the reader should remember, led by the why. Other details belong in the topic sections.
 - **Their words:** the in-game names players see, not internal defNames or codenames.
 - **Hook:** one sentence of about 15 words that says, in "you" terms, what the player's game becomes with the mod. Ground it in the why, either by naming the problem or by describing the game without it. Use no figures or version numbers.
 - **No-go list:** spoilers, unconfirmed claims, and content that only appears with a DLC or option the reader may not have.
@@ -25,7 +25,7 @@ Check the finished description against the brief.
 
 Write Steam BBCode, not Markdown:
 
-- Headers: `[h1]Heading[/h1]` or `[h2]Heading[/h2]`
+- Headers: `[h2]Heading[/h2]` for every section, because the larger h1 size overwhelms a page of short sections
 - Bold: `[b]text[/b]`
 - Italic: `[i]text[/i]`
 - Lists: `[list][*]First item[*]Second item[/list]`
@@ -40,33 +40,33 @@ Keep release notes out of the description. Put them in Steam's Change Notes for 
 
 ## Default section order
 
-Use this reader-first order and omit only the sections marked as conditional:
+The page follows this reader-first order. The names say what goes where and are not heading text. Omit only the parts marked as conditional:
 
-1. Description
-2. Features
-3. How to Use
-4. Settings and Configuration, when applicable
-5. Requirements and Dependencies, when applicable
-6. Compatibility, Load Order, Multiplayer, and Save Safety, when applicable
-7. Fork History, required for forks
-8. Credits, when applicable
-9. License
-10. AI disclosure, when the author provides one
-11. Links, when present
+1. Opening
+2. Topic sections
+3. Settings, when applicable
+4. Requirements and compatibility, when applicable
+5. Fork history, required for forks
+6. Credits and license
+7. AI disclosure, when the author provides one
+8. Links, when present
 
-A status line, when it applies, sits above Description and is not a section. Description, Features, and How to Use, or the illustrated feature sections that carry them, must remain the first content sections. Dependencies must appear after How to Use. Fork History, Credits, and License must remain below the player-facing sections. When present, Links must be the final section.
+The opening is the hook paragraph with no heading above it, then any intro images, then the version block. Each topic section has its own h2 heading named after a thing the mod does, in the player's words, such as "Scrap", "Loot stays on the body" or "How wealth is weighted". Never use "Description", "Features" or "How to use" as headings: the opening already describes the mod, and a topic name tells a skimming reader more than a generic label. Usage goes under the feature it belongs to, not in a separate section that repeats the features.
 
+Say each fact once across the page. Merge short parts: requirements, compatibility, load order, multiplayer and save safety go in one list under one heading, and the license is a short paragraph under Credits, or under its own heading when there are no credits.
+
+A status line, when it applies, sits above the opening and is not a section. The opening and topic sections must come first. Dependencies must appear after the topic sections. Fork history, credits and license must remain below the player-facing sections. When present, Links must be the final section.
 ## Section guidance
 
 ### Status line
 
-Add one bold line above the Description heading only when the page's status would change a player's decision to subscribe:
+Add one bold line above the opening paragraph only when the page's status would change a player's decision to subscribe:
 
 - **Fork or continuation:** name the original mod with a link and its author, state the supported game versions, and say where to report problems so players do not contact the original author.
 - **Obsolete or superseded:** say what replaced the mod, such as a base-game update or another mod, and link the replacement when one exists.
 - **Discontinued or up for adoption:** say that updates have stopped and the last supported game version.
 
-Keep it to one or two sentences. Leave the detail to Fork History or Description. Omit the line for an actively maintained original mod.
+Keep it to one or two sentences. Leave the detail to the fork history or the opening. Omit the line for an actively maintained original mod.
 
 ```text
 [b]Unofficial continuation of [url={original-url}]{original-name}[/url] by {original-author} for RimWorld {game-versions}. Please report problems here, not to the original author.[/b]
@@ -74,15 +74,15 @@ Keep it to one or two sentences. Leave the detail to Fork History or Description
 
 Use confirmed values only. If a value cannot be confirmed, leave that clause out instead of adding a placeholder.
 
-### Description
+### Opening
 
-State what the mod changes and how that affects the player. Keep the summary concise and evidence-based.
+State what the mod changes and how that affects the player, in one or two paragraphs with no heading above them. Keep the summary concise and evidence-based.
 
 Open with the brief's hook so the player benefit comes first. Make the why plain within the first paragraph: the problem, how the mod answers it, and what the player still gets. Write it as plain sentences, not as "The problem / The solution / The options" headings, which players read as a business presentation. Mechanics such as triggers and exceptions come after it. When choice among similar mods matters, a short second paragraph can say what sets this one apart, such as how configurable it is. Lore or background can follow.
 
 Say what the mod does and stop. Answer a doubt only when players have raised it or it decides whether they subscribe, such as save safety. Sentences that head off every possible misreading ("so a raid does not destroy medicine", "your colonists keep their gear too") make the page longer and cost trust.
 
-Keep the Description to the brief's messages. Limit any list here to about five items. Move longer supporting lists, such as balance details, into Features as their own subsection, so the version block and Features stay near the top.
+Keep the opening to the brief's messages. Limit any list here to about five items. Move longer supporting lists, such as balance details, into the topic section they belong to, so the version block and the first topic stay near the top.
 
 After the opening paragraph and any intro images, directly before the first heading, include this block, the same on every page:
 
@@ -98,29 +98,25 @@ After the opening paragraph and any intro images, directly before the first head
 
 Keep the block's facts out of the rest of the page: no second version line, and no requirement bullet that only restates the game version. Refresh the block whenever the release version or shipped languages change, and keep exactly one `Mod version` line. If the mod version cannot be established from authoritative evidence, omit the declaration and report the missing evidence; never leave a placeholder or infer the mod version from a game version or update date.
 
-### Features
+### Topic sections
 
-Use a scannable BBCode list of confirmed player-facing features. Pair each claim with the mechanic or number that supports it. Start items with plain words, not a bold label on every item; players called that pattern out as AI-written.
+Give each main thing the mod does its own section, named for that thing. Explain what it does with the mechanic or number that supports each claim, then how the player uses it: menus, controls, hotkeys, setup steps, or what happens automatically. Put the section's image or clip beside the text it shows. Keep the instructions concise and evidence-based.
 
-List only what the Description and the illustrated sections do not already say. When the page has a section with media for each main feature, those sections can carry the features and How to Use, and a separate list that repeats them should go.
+Use a list where items are parallel, such as outcomes a player can choose between, and prose elsewhere. Start list items with plain words, not a bold label on every item; players called that pattern out as AI-written.
 
-### How to Use
+A mod that does one small thing can use a single topic section. Don't add a catch-all "Features" list that repeats the topic sections.
 
-Explain how players enable, configure, and use the mod in-game. Include relevant menus, controls, hotkeys, setup steps, or automatic behavior. Keep the instructions concise and evidence-based.
-
-### Settings and Configuration
+### Settings
 
 Include this section only when settings change player-visible behavior. Say where the settings are and name the few that change how the mod plays. Do not walk through every setting: for a highly configurable mod that section would outgrow the rest of the page, and the settings screen already explains them.
 
-### Requirements and Dependencies
+### Requirements and compatibility
 
-Include only when the mod requires a game expansion, framework, library, companion mod, or special setup. Keep this section below How to Use even when the dependency is mandatory.
+One heading, such as "Requirements and compatibility", and one list. Keep it below the topic sections even when a dependency is mandatory.
 
-State whether each expansion is required or only adds optional content. Also link every required Workshop item in the item's Required Items sidebar, because mod managers and Workshop indexers read that list rather than the description.
+List each game expansion, framework, library, companion mod or special setup the mod needs, and whether each expansion is required or only adds optional content. Also link every required Workshop item in the item's Required Items sidebar, because mod managers and Workshop indexers read that list rather than the description.
 
-### Compatibility, Load Order, Multiplayer, and Save Safety
-
-Include only details confirmed by project evidence. Cover any confirmed load-order requirements, conflicts, multiplayer behavior, and effects of adding or removing the mod from an existing save.
+Include only compatibility details confirmed by project evidence: load-order requirements, conflicts, multiplayer behavior, and effects of adding or removing the mod from an existing save.
 
 Answer the questions players ask most often, when the evidence supports an answer:
 
@@ -131,15 +127,15 @@ Answer the questions players ask most often, when the evidence supports an answe
 
 Leave a question out when its answer is unknown rather than guessing.
 
-### Fork History
+### Fork history
 
 For a fork, name the original mod and author, explain why the fork exists, and describe the meaningful differences from the upstream mod. Omit this section for original mods.
 
-### Credits
+### Credits and license
+
+One heading. Put credits first, then the license as a short paragraph. Title it "License" when there are no credits.
 
 Credit confirmed third-party contributors and upstream projects, preserving required license attribution. Omit self-credit for the page owner and credits for tools or vendors, including OpenAI. Keep production-tool provenance in internal artwork records rather than the public Workshop description.
-
-### License
 
 For a fork, state that it inherits the original mod's license. Do not relicense it without authorization from the relevant copyright holders.
 
@@ -171,7 +167,7 @@ When the project has a confirmed place for bug reports, such as GitHub Issues or
 
 ## Applicability
 
-Description and License are required. Features and How to Use are required content; they may live in illustrated feature sections instead of their own headings, as the Features guidance describes. Settings and Configuration, Requirements and Dependencies, Compatibility, Load Order, Multiplayer, and Save Safety, and Credits are conditional. Fork History is required only for forks. The status line is required for forks and for obsolete or discontinued mods. AI disclosure is included only when the author provides one. Links is conditional. Include it only when at least one confirmed and permitted link remains, and put all additional reference links there. Do not add empty sections or placeholder links.
+The opening, at least one topic section, and the license are required content. Settings, Requirements and compatibility, and credits are conditional. Fork history is required only for forks. The status line is required for forks and for obsolete or discontinued mods. AI disclosure is included only when the author provides one. Links is conditional. Include it only when at least one confirmed and permitted link remains, and put all additional reference links there. Do not add empty sections or placeholder links.
 
 ## Update rules
 
@@ -206,7 +202,7 @@ Then score the draft from 1 to 10 for directness, rhythm, trust in the reader, s
 
 ## Validation
 
-Confirm BBCode tags are balanced, Markdown formatting is absent, the description is within Steam's 8,000-character limit and contains no release notes, required sections are present, the reader-first order is preserved, the Description opens with the hook and covers no more than the brief's messages, How to Use gives actionable instructions, dependencies follow How to Use, a fork, obsolete, or discontinued mod opens with one status line above Description, fork history explains both purpose and differences when applicable, Links is last, badge destinations use confirmed values, links are confirmed, compatibility and license claims match project evidence, and every behavior claim matches the mod's own in-game text, such as its inspect strings and setting tooltips. Headings use one capitalization style throughout, sentence case by default.
+Confirm BBCode tags are balanced, Markdown formatting is absent, the description is within Steam's 8,000-character limit and contains no release notes, required content is present, the reader-first order is preserved, the page opens with the hook under no heading and the opening covers no more than the brief's messages, no heading reads "Description", "Features" or "How to use", every heading names a topic, no fact is repeated in a later section, each topic section says how to use its feature where the player has to act, dependencies follow the topic sections, a fork, obsolete, or discontinued mod opens with one status line above the opening, fork history explains both purpose and differences when applicable, Links is last, badge destinations use confirmed values, links are confirmed, compatibility and license claims match project evidence, and every behavior claim matches the mod's own in-game text, such as its inspect strings and setting tooltips. Headings use one capitalization style throughout, sentence case by default.
 
 When a mod release version is available, confirm that exactly one Mod version line appears, in the version block before the first heading, its value matches the authoritative release metadata, and no placeholder remains. Confirm the Languages line lists every shipped language. Otherwise, confirm that the delivery reports the missing version evidence.
 

@@ -18,27 +18,25 @@ Done: every public claim and illustrated number has a source; unresolved compati
 
 ## 2. Structure the page
 
-Follow the description template's order. A fork, obsolete or discontinued mod opens with the template's one-line status notice above Description. The agreed illustrated layout is:
+Follow the description template's order. A fork, obsolete or discontinued mod opens with the template's one-line status notice above the opening. The agreed illustrated layout is:
 
-1. **Description:** the concrete player benefit and initial behaviour. Include the template's mod-version declaration when authoritative release metadata exists.
-2. **Features:** a short scannable list, followed by illustrated feature subsections. Use one heading and short explanation per concept. Put numerical examples here when they help explain a feature.
-3. **How to Use:** exact in-game menu path, minimum setup steps and any save/restart requirement.
-4. **Settings and Configuration:** additional behaviour players need to understand; avoid repeating the feature pitch.
-5. **Requirements and Dependencies:** confirmed requirements.
-6. **Compatibility, Load Order, Multiplayer, and Save Safety:** evidenced integrations, load order, limitations and consequences of adding/removing the mod.
-7. **Fork History:** required for a fork; explain its purpose and meaningful differences.
-8. **Credits**, then **License**, following the template's applicability rules.
-9. **Links:** final section when links apply; follow the template for repository and support badges.
+1. **Opening:** the hook paragraph under no heading, the intro clip or before/after, then the template's version block.
+2. **Topic sections:** one heading per main feature, named for it, each with its image or clip, what it does and how the player uses it. Put numerical examples here when they help explain a feature. No separate Features or How to Use section.
+3. **Settings:** where they are and the few that change how the mod plays.
+4. **Requirements and compatibility:** one list of confirmed requirements, integrations, load order, limitations and save safety.
+5. **Fork history:** required for a fork; explain its purpose and meaningful differences.
+6. **Credits and license**, following the template's applicability rules.
+7. **Links:** final section when links apply; follow the template for repository and support badges.
 
 Conditional sections follow the template. Integrations belong with compatibility, rather than under an unrelated chart heading. Player-facing content comes before provenance.
 
 Keep group headings, introductions and explanatory notes as native Steam text. Export item catalogues as separate images, one image per item row, so they can be arranged individually. Omit duplicate group headings, subtitles and branding footers inside those images. Keep item names and the details needed to read a diagram beside the artwork.
 
-For BBCode, use `[h1]` for primary sections and `[h2]` for their feature subsections. Keep explanatory prose as actual text so readers can select and translate it. Images carry visual relationships and examples, rather than the entire manual.
+For BBCode, use `[h2]` for every section heading. Keep explanatory prose as actual text so readers can select and translate it. Images carry visual relationships and examples, rather than the entire manual.
 
 Make the media answer the description template's why as well as the text does. The first gallery item, and the opening of any promo video, shows the problem the mod fixes and the payoff, for example a before/after of the same raid with and without the mod. Images and clips that show how a feature works come after it. A gallery of mechanics alone tells a viewer what the mod does but not why to install it.
 
-Done: the first three content sections are Description, Features and How to Use; Links is last; applicable safety and attribution content is preserved; the first gallery item shows the why.
+Done: the page opens with the hook under no heading, every heading names a topic, no fact repeats; Links is last; applicable safety and attribution content is preserved; the first gallery item shows the why.
 
 ## 3. Write the copy
 

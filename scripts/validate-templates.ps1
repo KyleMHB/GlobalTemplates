@@ -278,15 +278,12 @@ function Test-SteamSectionOrder {
     }
 
     $expectedSections = @(
-        'Description',
-        'Features',
-        'How to Use',
-        'Settings and Configuration',
-        'Requirements and Dependencies',
-        'Compatibility, Load Order, Multiplayer, and Save Safety',
-        'Fork History',
-        'Credits',
-        'License',
+        'Opening',
+        'Topic sections',
+        'Settings',
+        'Requirements and compatibility',
+        'Fork history',
+        'Credits and license',
         'AI disclosure',
         'Links'
     )
@@ -311,12 +308,12 @@ function Test-SteamSectionOrder {
         Add-ValidationError -Location $Location -Message 'reader-first Steam section order is invalid'
     }
 
-    if (-not $Content.Contains('Dependencies must appear after How to Use.')) {
+    if (-not $Content.Contains('Dependencies must appear after the topic sections.')) {
         Add-ValidationError -Location $Location -Message 'missing dependencies-after-usage rule'
     }
 
     if (
-        $sectionMatch.Groups['body'].Value -notmatch '(?m)^11\. Links, when present\s*$' -or
+        $sectionMatch.Groups['body'].Value -notmatch '(?m)^8\. Links, when present\s*$' -or
         -not $Content.Contains('When present, Links must be the final section.')
     ) {
         Add-ValidationError -Location $Location -Message 'missing Links-last rule'
@@ -451,12 +448,12 @@ foreach ($entry in $templateEntries) {
             Add-ValidationError -Location $source -Message 'missing conditional Links rule'
         }
 
-        if (-not $templateContent.Contains('### How to Use')) {
-            Add-ValidationError -Location $source -Message 'missing required How to Use guidance'
+        if (-not $templateContent.Contains('### Topic sections')) {
+            Add-ValidationError -Location $source -Message 'missing required topic section guidance'
         }
 
         if (
-            -not $templateContent.Contains('### Fork History') -or
+            -not $templateContent.Contains('### Fork history') -or
             -not $templateContent.Contains('explain why the fork exists') -or
             -not $templateContent.Contains('differences from the upstream mod')
         ) {
