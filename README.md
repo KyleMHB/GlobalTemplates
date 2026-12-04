@@ -9,7 +9,7 @@ This repository keeps shared templates in one version-controlled location so doc
 The canonical template catalog is [`templates.json`](templates.json). Local paths are resolved from this repository. Cloud environments can use this raw GitHub base URL when local files are unavailable and network access is allowed:
 
 ~~~text
-https://raw.githubusercontent.com/KyleMHB/GlobalTemplates/main/
+https://raw.githubusercontent.com/kylosu/GlobalTemplates/main/
 ~~~
 
 ## Template catalog
@@ -118,7 +118,7 @@ Contributions, issues, and feature requests are welcome.
 
 Released under the **GNU General Public License v3.0**. See [`LICENSE`](LICENSE) for details.
 
-Copyright (C) 2026 KyleMHB.
+Copyright (C) 2026 kylosu.
 
 Commercial use is allowed under GPLv3. Distributed modified versions must remain under GPLv3 and make corresponding source available as required by the license.
 
@@ -127,4 +127,4 @@ Commercial use is allowed under GPLv3. Distributed modified versions must remain
 Support me on Ko-fi.
 
 [![Support me on Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-72a4f2?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/I7L525WMJ6)
-[![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/KyleMHB/GlobalTemplates)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/kylosu/GlobalTemplates)

@@ -1,6 +1,6 @@
 # Template routing
 
-Resolve templates from this checkout or a user/project-configured Templates root. Paths below are relative to that root. When local files are unavailable and network access is allowed, append the relative path to `https://raw.githubusercontent.com/KyleMHB/GlobalTemplates/main/`. Update existing documents without replacing useful project-specific content. Edit source templates only when explicitly requested.
+Resolve templates from this checkout or a user/project-configured Templates root. Paths below are relative to that root. When local files are unavailable and network access is allowed, append the relative path to `https://raw.githubusercontent.com/kylosu/GlobalTemplates/main/`. Update existing documents without replacing useful project-specific content. Edit source templates only when explicitly requested.
 
 Ordinary templates are explicit opt-in. A changelog template may be inspected and applied automatically only when the matching trigger below is satisfied. An existing `TESTING.md` may be updated automatically when its procedures, expectations, or evidence materially change; creating one requires an explicit request. An existing `DEVLOG.md` gains an entry automatically when a session produces a moment worth showing to players; creating one requires an explicit request. For any Workshop art (the preview image, gallery images, page illustrations or their text), also read `Steam/workshop-page-guide.md`, which covers the game font, artwork and the `Steam/preview-workshop.py` preview.
 

@@ -17,7 +17,7 @@
 
 ## Documentation Workflow
 
-Resolve the GlobalTemplates checkout from project/user configuration. When this skill is bundled under `.agents/skills` in GlobalTemplates, use that enclosing checkout. Read its `template-routing.md` before template work. If local files are unavailable and network access is allowed, use `https://raw.githubusercontent.com/KyleMHB/GlobalTemplates/main/` with the relative template path.
+Resolve the GlobalTemplates checkout from project/user configuration. When this skill is bundled under `.agents/skills` in GlobalTemplates, use that enclosing checkout. Read its `template-routing.md` before template work. If local files are unavailable and network access is allowed, use `https://raw.githubusercontent.com/kylosu/GlobalTemplates/main/` with the relative template path.
 
 - README target: `README.md`, from `Git/readme-template.md`.
 - Changelog target: `CHANGELOG.md`, from `Git/change-log-template.md`.

@@ -514,7 +514,7 @@ if (Test-Path -LiteralPath $readmePath -PathType Leaf) {
         -Location 'README.md' `
         -Content $readmeContent `
         -Format 'gfm' `
-        -RepositoryUrl 'https://github.com/KyleMHB/GlobalTemplates' `
+        -RepositoryUrl 'https://github.com/kylosu/GlobalTemplates' `
         -KoFiUrl 'https://ko-fi.com/I7L525WMJ6'
 
     if ($readmeContent -match '<script\b') {

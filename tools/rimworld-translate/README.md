@@ -1,6 +1,6 @@
 # RimWorld Translate
 
-Shared translation tooling for Kyle's RimWorld mods: a checker for Keyed and DefInjected files, a lister of translatable
+Shared translation tooling for kylosu's RimWorld mods: a checker for Keyed and DefInjected files, a lister of translatable
 def text, export/import of translation chunks, and an applier for C# string-extraction batches.
 
 ```
