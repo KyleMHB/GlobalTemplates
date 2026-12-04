@@ -2,6 +2,12 @@
 
 <!-- Agent read route: read only the newest relevant release; locate older versions by searching `^## ` headings. -->
 
+## 2026-12-04
+
+### Changed
+
+- RimWorld work targets 1.7 only, now that 1.7 is the public release. New mods declare 1.7 alone, and the About.xml template's example does too. Mods that already ship 1.6 keep it, but get no more 1.6 fixes, compatibility code or test runs.
+
 ## 2026-12-02
 
 ### Fixed

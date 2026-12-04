@@ -34,6 +34,8 @@ Defaults assume Steam's standard folder, `C:\Program Files (x86)\Steam\steamapps
 
 ## Testing on RimWorld 1.6
 
+New work no longer runs tests on 1.6; 1.7 is the public release. This section stays for reference and for a 1.6 failure a player reports.
+
 The launcher reads the game version from the selected install's `Version.txt`. A 1.6 install launches `RimWorldWin64.exe` and reads Unity's `Player.log` from the company folder, which has no `Logs/` folder. Save data and evidence go to `work/userdata/<argPrefix>-1.6`, so they never mix with 1.7 runs. A mod's installed folder in `modDir` maps to the folder of the same name in that install's `Mods`.
 
 To run a mod's tests there:

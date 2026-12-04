@@ -30,7 +30,7 @@ Example:
   <author>Author Name</author>
   <description>Adds a concise player-facing improvement to RimWorld.</description>
   <supportedVersions>
-    <li>1.6</li>
+    <li>1.7</li>
   </supportedVersions>
   <modVersion>1.0.0</modVersion>
   <url>https://github.com/example/example-mod</url>
